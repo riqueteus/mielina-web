@@ -1,6 +1,14 @@
 import { supabase } from "../lib/supabase"
 import { API_URL } from "../config/chat.config"
 
+export interface TriagemHistoricoItem {
+  id: string
+  percentual_risco: number
+  nivel: "baixo" | "moderado" | "alto"
+  mensagem?: string | null
+  criado_em: string
+}
+
 async function obterToken(): Promise<string> {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
@@ -27,11 +35,12 @@ export async function salvarTriagemAPI(dados: {
   return res.json()
 }
 
-export async function listarTriagensAPI() {
+export async function listarTriagensAPI(): Promise<TriagemHistoricoItem[]> {
   const token = await obterToken()
   const res = await fetch(`${API_URL}/api/triagem/historico`, {
     headers: { Authorization: `Bearer ${token}` },
   })
   if (!res.ok) throw new Error("Falha ao listar triagens")
-  return res.json()
+  const data = (await res.json()) as TriagemHistoricoItem[]
+  return data
 }

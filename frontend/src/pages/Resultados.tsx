@@ -6,6 +6,7 @@ import ResultadoCard from "../components/resultados/ResultadoCard"
 import ResultadoTriagem from "../components/triagem/ResultadoTriagem"
 import { useAuth } from "../hooks/useAuth"
 import { listarTriagensAPI } from "../services/triagem-historico.service"
+import type { TriagemHistoricoItem } from "../services/triagem-historico.service"
 import type { ResultadoTriagemHistorico } from "../types/resultados.types"
 
 function Resultados() {
@@ -19,7 +20,7 @@ function Resultados() {
   useEffect(() => {
     if (!userId) return
     listarTriagensAPI()
-      .then((lista: any[]) => {
+      .then((lista: TriagemHistoricoItem[]) => {
         const mapped: ResultadoTriagemHistorico[] = lista.map((t) => ({
           id: t.id,
           tipo: "triagem" as const,
@@ -42,17 +43,17 @@ function Resultados() {
   return (
     <Box p={{ base: "4", md: "8" }} minH="100vh">
       <VStack gap="6" align="stretch" maxW="4xl" mx="auto">
-        <HStack gap="3">
-          <Icon as={FaFileLines} boxSize="7" color="#b45309" />
-          <Box>
+        <Box>
+          <HStack gap="3" mb="2">
+            <Icon as={FaFileLines} boxSize="7" color="#b45309" />
             <Text fontSize={{ base: "2xl", md: "3xl" }} color="#b45309" fontWeight="bold">
               Resultados
             </Text>
-            <Text color="gray.500">
-              Suas análises de triagem e ressonância ficam salvas aqui.
-            </Text>
-          </Box>
-        </HStack>
+          </HStack>
+          <Text color="gray.500">
+            Suas análises de triagem e ressonância ficam salvas aqui.
+          </Text>
+        </Box>
 
         {!ultimo ? (
           <Box
