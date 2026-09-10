@@ -7,6 +7,7 @@ import classificationRoutes from './classification.routes';
 import laudoRoutes from './laudo.routes';
 import chatHistoricoRoutes from './chat-historico.routes';
 import triagemHistoricoRoutes from './triagem-historico.routes';
+import feedbackRoutes from './feedback.routes';
 import { autenticar } from '../middlewares/auth.middleware';
 
 const router = Router();
@@ -23,5 +24,6 @@ router.use(classificationRoutes);
 router.use(laudoRoutes);
 router.use(chatHistoricoRoutes);
 router.use(triagemHistoricoRoutes);
+router.use(feedbackRoutes);
 
 export default router;
