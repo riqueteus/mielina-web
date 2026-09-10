@@ -1,6 +1,6 @@
 import { Box, VStack, Flex, Text, Icon, Button } from "@chakra-ui/react"
 import { Link as RouterLink, useLocation } from "react-router-dom"
-import { FaHouse, FaComment, FaRightFromBracket, FaChartLine, FaFileLines, FaFileMedical } from "react-icons/fa6"
+import { FaHouse, FaComment, FaRightFromBracket, FaChartLine, FaFileLines, FaFileMedical, FaPenToSquare } from "react-icons/fa6"
 import { supabase } from "../lib/supabase"
 import mielinaLogoH from "../assets/mielina-logo.png"
 
@@ -15,7 +15,8 @@ const menuItems: MenuItem[] = [
   { path: "/duvidas", label: "Dúvidas", icon: FaComment },
   { path: "/triagem", label: "Triagem", icon: FaChartLine },
   { path: "/resultados", label: "Resultados", icon: FaFileLines },
-  { path: "/laudos", label: "Meus Laudos", icon: FaFileMedical }
+  { path: "/laudos", label: "Meus Laudos", icon: FaFileMedical },
+  { path: "/feedback", label: "Feedback", icon: FaPenToSquare }
 ]
 
 interface SidebarProps {
