@@ -5,6 +5,7 @@ import {
   rateLimiterChat,
   rateLimiterGlobal,
   rateLimiterLaudosCriar,
+  rateLimiterRessonancia,
   rateLimiterTriagem,
 } from '../services/rate-limit.service';
 import { RequisicaoAutenticada } from './auth.middleware';
@@ -107,4 +108,10 @@ export const rateLimitLaudosCriar = rateLimitPorUsuario(
   rateLimiterLaudosCriar,
   'laudos',
   'Limite de uploads de laudos diário atingido. Permitido 30 por dia por usuário.',
+);
+
+export const rateLimitRessonancia = rateLimitPorUsuario(
+  rateLimiterRessonancia,
+  'ressonancia',
+  'Limite diário de análises de ressonância atingido. Permitido 20 por dia por usuário.',
 );

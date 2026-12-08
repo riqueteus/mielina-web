@@ -1,6 +1,6 @@
 import { Alert, Avatar, Box, Flex, Heading, Text, Stack, SimpleGrid, Icon } from "@chakra-ui/react"
 import { Link as RouterLink } from "react-router-dom"
-import { FaCommentDots, FaChartLine, FaFileMedical, FaFileLines, FaArrowRight } from "react-icons/fa6"
+import { FaCommentDots, FaChartLine, FaFileMedical, FaFileLines, FaArrowRight, FaBrain } from "react-icons/fa6"
 import { useAuth } from "../hooks/useAuth"
 
 interface ResourceCard {
@@ -49,6 +49,15 @@ const resources: ResourceCard[] = [
     description: "Acompanhe seus resultados e análises anteriores.",
     linkLabel: "Ver histórico",
     path: "/resultados",
+  },
+  {
+    icon: FaBrain,
+    accentColor: "#7c3aed",
+    tintColor: "rgba(124, 58, 237, 0.10)",
+    title: "Ressonância",
+    description: "Envie um exame FLAIR em NIfTI e veja as lesões destacadas no cérebro.",
+    linkLabel: "Analisar exame",
+    path: "/ressonancia",
   },
 ]
 

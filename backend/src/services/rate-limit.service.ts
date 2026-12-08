@@ -67,3 +67,9 @@ export const rateLimiterLaudosCriar = criarLimiter({
   duration: 86400,
   keyPrefix: 'laudos:criar',
 });
+
+export const rateLimiterRessonancia = criarLimiter({
+  points: 20,
+  duration: 86400,
+  keyPrefix: 'ressonancia:segmentar',
+});

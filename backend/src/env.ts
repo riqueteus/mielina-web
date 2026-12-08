@@ -10,6 +10,7 @@ const RAG_SERVICE_URL = normalizarUrl(process.env.RAG_SERVICE_URL || '');
 const FRONTEND_URL = normalizarUrl(process.env.FRONTEND_URL || '');
 const CLASSIFICATION_SERVICE_URL = normalizarUrl(process.env.CLASSIFICATION_SERVICE_URL || '');
 const LAUDO_SERVICE_URL = normalizarUrl(process.env.LAUDO_SERVICE_URL || '');
+const RESSONANCIA_SERVICE_URL = normalizarUrl(process.env.RESSONANCIA_SERVICE_URL || '');
 
 const SUPABASE_URL = normalizarUrl(process.env.SUPABASE_URL || '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
@@ -36,6 +37,10 @@ if (!LAUDO_SERVICE_URL) {
   throw new Error('LAUDO_SERVICE_URL não definida no .env');
 }
 
+if (!RESSONANCIA_SERVICE_URL) {
+  throw new Error('RESSONANCIA_SERVICE_URL não definida no .env');
+}
+
 if (!SUPABASE_URL) {
   throw new Error('SUPABASE_URL não definida no .env');
 }
@@ -50,6 +55,7 @@ export {
   FRONTEND_URL,
   CLASSIFICATION_SERVICE_URL,
   LAUDO_SERVICE_URL,
+  RESSONANCIA_SERVICE_URL,
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
   COOKIE_SECURE,

@@ -7,6 +7,7 @@ import ProtectedRoute from "./components/ProtectedRoute"
 import Triagem from "./pages/Triagem"
 import Resultados from "./pages/Resultados"
 import Laudos from "./pages/Laudos"
+import Ressonancia from "./pages/Ressonancia"
 import Feedback from "./pages/Feedback"
 
 function App() {
@@ -27,6 +28,7 @@ function App() {
           <Route path="/triagem" element={<Triagem />} />
           <Route path="/resultados" element={<Resultados />} />
           <Route path="/laudos" element={<Laudos />} />
+          <Route path="/ressonancia" element={<Ressonancia />} />
           <Route path="/feedback" element={<Feedback />} />
         </Route>
       </Routes>
