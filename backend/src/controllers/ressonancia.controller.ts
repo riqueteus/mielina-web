@@ -9,7 +9,7 @@ import {
   falharJob,
   consultarJob,
 } from '../services/ressonancia.service';
-import { listarSegmentacoes, salvarSegmentacao } from '../services/ressonancia/historico';
+import { buscarVolumes, listarSegmentacoes, salvarSegmentacao } from '../services/ressonancia/historico';
 import { ErroLaudo } from '../services/laudo/erros';
 
 function tratarErro(err: unknown, res: Response) {
@@ -73,6 +73,8 @@ async function processarEmBackground(
         filename: nomeArquivo,
         lesionCount: resultado.lesion_count,
         lesionVolumeMl: resultado.lesion_volume_ml,
+        flairBase64: buffer.toString('base64'),
+        maskBase64: resultado.mask_nifti_gz_base64,
       });
     } catch (erroPersistencia) {
       console.error(`[ressonancia] Job ${jobId} falhou ao salvar histórico:`, erroPersistencia);
@@ -110,6 +112,18 @@ export async function listarHistorico(req: Request, res: Response) {
   try {
     const lista = await listarSegmentacoes(supabase, usuario_id);
     return res.json(lista);
+  } catch (err) {
+    return tratarErro(err, res);
+  }
+}
+
+export async function obterVolumes(req: Request, res: Response) {
+  const { usuario_id, supabase } = req as RequisicaoAutenticada;
+  const { id } = req.params as { id: string };
+
+  try {
+    const volumes = await buscarVolumes(supabase, usuario_id, id);
+    return res.json(volumes);
   } catch (err) {
     return tratarErro(err, res);
   }

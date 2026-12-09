@@ -32,6 +32,8 @@ export async function salvarSegmentacao(
     lesionCount: number;
     lesionVolumeMl: number;
     mensagem?: string;
+    flairBase64?: string;
+    maskBase64?: string;
   }
 ) {
   const { data, error } = await supabase
@@ -42,10 +44,38 @@ export async function salvarSegmentacao(
       lesion_count: dados.lesionCount,
       lesion_volume_ml: dados.lesionVolumeMl,
       mensagem: dados.mensagem ?? null,
+      flair_nifti_base64: dados.flairBase64 ?? null,
+      mask_nifti_base64: dados.maskBase64 ?? null,
     })
     .select('id, filename, lesion_count, lesion_volume_ml, mensagem, criado_em')
     .single();
 
   if (error) throw new ErroLaudo(500, 'Falha ao salvar análise de ressonância.', error);
   return data as RessonanciaHistorico;
+}
+
+export interface VolumesRessonancia {
+  flair: string | null;
+  mask: string | null;
+}
+
+export async function buscarVolumes(
+  supabase: SupabaseClient,
+  usuarioId: string,
+  id: string
+): Promise<VolumesRessonancia> {
+  const { data, error } = await supabase
+    .from('ressonancia_resultados')
+    .select('flair_nifti_base64, mask_nifti_base64')
+    .eq('id', id)
+    .eq('usuario_id', usuarioId)
+    .maybeSingle();
+
+  if (error) throw new ErroLaudo(500, 'Falha ao buscar as imagens da análise.', error);
+  if (!data) throw new ErroLaudo(404, 'Análise não encontrada.');
+
+  return {
+    flair: data.flair_nifti_base64 ?? null,
+    mask: data.mask_nifti_base64 ?? null,
+  };
 }

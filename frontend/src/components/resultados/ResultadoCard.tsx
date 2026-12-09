@@ -1,7 +1,12 @@
+import { useState } from "react"
 import type { CSSProperties } from "react"
-import { Box, HStack, ProgressCircle, Text } from "@chakra-ui/react"
+import { Box, Button, HStack, Icon, ProgressCircle, Spinner, Text, VStack } from "@chakra-ui/react"
+import { FaBrain } from "react-icons/fa6"
 import { formatarDataHora } from "../../lib/date.util"
 import { VISUAL_RISCO } from "./visual-risco"
+import VisualizadorNiiVue from "../ressonancia/VisualizadorNiiVue"
+import { buscarVolumesAPI } from "../../services/ressonancia-historico.service"
+import type { VolumesRessonancia } from "../../services/ressonancia-historico.service"
 import type { ResultadoHistorico } from "../../types/resultados.types"
 
 interface ResultadoCardProps {
@@ -17,6 +22,30 @@ function ResultadoCard({ resultado }: ResultadoCardProps) {
   const isTriagem = resultado.tipo === "triagem"
   const percentual = isTriagem ? resultado.percentualRisco : 0
   const visual = isTriagem ? VISUAL_RISCO[resultado.nivel] : undefined
+
+  const [imagensAbertas, setImagensAbertas] = useState(false)
+  const [carregando, setCarregando] = useState(false)
+  const [volumes, setVolumes] = useState<VolumesRessonancia | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+
+  async function alternarImagens() {
+    if (isTriagem) return
+    const abrindo = !imagensAbertas
+    setImagensAbertas(abrindo)
+    if (!abrindo || volumes || carregando) return
+
+    setCarregando(true)
+    setErro(null)
+    try {
+      setVolumes(await buscarVolumesAPI(resultado.id))
+    } catch {
+      setErro("Não foi possível carregar as imagens desta análise.")
+    } finally {
+      setCarregando(false)
+    }
+  }
+
+  const temVolumes = Boolean(volumes?.flair && volumes?.mask)
 
   return (
     <Box
@@ -99,6 +128,51 @@ function ResultadoCard({ resultado }: ResultadoCardProps) {
           )}
         </Box>
       </HStack>
+
+      {resultado.tipo === "ressonancia" && (
+        <VStack gap="3" align="stretch" mt="3">
+          <Button
+            size="sm"
+            variant="outline"
+            colorPalette="purple"
+            rounded="xl"
+            alignSelf="flex-start"
+            disabled={carregando}
+            onClick={alternarImagens}
+          >
+            {carregando ? (
+              <>
+                <Spinner size="sm" />
+                Carregando imagens...
+              </>
+            ) : (
+              <>
+                <Icon as={FaBrain} />
+                {imagensAbertas ? "Ocultar imagens das lesões" : "Ver imagens das lesões"}
+              </>
+            )}
+          </Button>
+
+          {imagensAbertas && erro && (
+            <Text fontSize="sm" color="red.500">
+              {erro}
+            </Text>
+          )}
+
+          {imagensAbertas && !erro && !carregando && volumes && !temVolumes && (
+            <Text fontSize="sm" color="gray.400">
+              As imagens desta análise não foram salvas.
+            </Text>
+          )}
+
+          {imagensAbertas && temVolumes && (
+            <VisualizadorNiiVue
+              flairBase64={volumes?.flair ?? undefined}
+              mascaraBase64={volumes?.mask ?? ""}
+            />
+          )}
+        </VStack>
+      )}
     </Box>
   )
 }

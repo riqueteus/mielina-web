@@ -25,3 +25,17 @@ export async function listarRessonanciasAPI(): Promise<RessonanciaHistoricoItem[
   if (!res.ok) throw new Error("Falha ao listar análises de ressonância")
   return (await res.json()) as RessonanciaHistoricoItem[]
 }
+
+export interface VolumesRessonancia {
+  flair: string | null
+  mask: string | null
+}
+
+export async function buscarVolumesAPI(id: string): Promise<VolumesRessonancia> {
+  const token = await obterToken()
+  const res = await fetch(`${API_URL}/api/ressonancia/historico/${id}/volumes`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) throw new Error("Falha ao carregar as imagens da análise")
+  return (await res.json()) as VolumesRessonancia
+}

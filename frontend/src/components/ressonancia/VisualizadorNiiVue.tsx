@@ -8,7 +8,8 @@ import {
 } from "@niivue/niivue"
 
 interface VisualizadorNiiVueProps {
-  arquivoOriginal: File
+  arquivoOriginal?: File
+  flairBase64?: string
   mascaraBase64: string
 }
 
@@ -21,7 +22,7 @@ function base64ParaBlobUrl(base64: string, tipo: string): string {
   return URL.createObjectURL(new Blob([bytes], { type: tipo }))
 }
 
-function VisualizadorNiiVue({ arquivoOriginal, mascaraBase64 }: VisualizadorNiiVueProps) {
+function VisualizadorNiiVue({ arquivoOriginal, flairBase64, mascaraBase64 }: VisualizadorNiiVueProps) {
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -51,7 +52,11 @@ function VisualizadorNiiVue({ arquivoOriginal, mascaraBase64 }: VisualizadorNiiV
       nv.opts.multiplanarShowRender = SHOW_RENDER.ALWAYS
       nv.opts.multiplanarEqualSize = true
 
-      urlOriginal = URL.createObjectURL(arquivoOriginal)
+      if (arquivoOriginal) {
+        urlOriginal = URL.createObjectURL(arquivoOriginal)
+      } else if (flairBase64) {
+        urlOriginal = base64ParaBlobUrl(flairBase64, "application/octet-stream")
+      }
       urlMascara = base64ParaBlobUrl(mascaraBase64, "application/gzip")
 
       // Carrega o cérebro (FLAIR) e a máscara de lesões juntos: a máscara vira
@@ -59,7 +64,7 @@ function VisualizadorNiiVue({ arquivoOriginal, mascaraBase64 }: VisualizadorNiiV
       await nv.loadVolumes([
         {
           url: urlOriginal,
-          name: arquivoOriginal.name || "flair.nii.gz",
+          name: arquivoOriginal?.name || "flair.nii.gz",
           colormap: "gray",
         },
         {
@@ -85,7 +90,7 @@ function VisualizadorNiiVue({ arquivoOriginal, mascaraBase64 }: VisualizadorNiiV
       if (urlMascara) URL.revokeObjectURL(urlMascara)
       if (canvas.parentNode === container) container.removeChild(canvas)
     }
-  }, [arquivoOriginal, mascaraBase64])
+  }, [arquivoOriginal, flairBase64, mascaraBase64])
 
   return (
     <Box
