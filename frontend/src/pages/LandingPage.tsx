@@ -1,5 +1,5 @@
 import { Heading, Stack, Text } from "@chakra-ui/react"
-import { FaChartLine, FaCommentDots, FaFileMedical } from "react-icons/fa6"
+import { FaBrain, FaChartLine, FaCommentDots, FaFileMedical } from "react-icons/fa6"
 import GoogleLoginButton from "../components/GoogleLoginButton"
 import bainhaHome from "../assets/bainha-home.png"
 import mielinaLogoH from "../assets/mielina-logo.png"
@@ -37,6 +37,12 @@ const LandingPage = () => {
             title: "Acompanhamento de laudos de ressonância",
             description: "Envie seus laudos de ressonância em PDF e acompanhe a evolução das lesões com apoio de IA.",
             iconBg: "bg-teal-400",
+        },
+        {
+            icon: <FaBrain size={28} />,
+            title: "Imagens de ressonância magnética",
+            description: "Envie o exame de ressonância (FLAIR) e veja as lesões de Esclerose Múltipla destacadas sobre o cérebro, com a contagem e o volume total.",
+            iconBg: "bg-indigo-400",
         },
     ]
 

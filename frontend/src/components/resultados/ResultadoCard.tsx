@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { CSSProperties } from "react"
-import { Box, Button, HStack, Icon, ProgressCircle, Spinner, Text, VStack } from "@chakra-ui/react"
+import { Box, Button, HStack, Icon, Image, ProgressCircle, Spinner, Text, VStack } from "@chakra-ui/react"
 import { FaBrain } from "react-icons/fa6"
 import { formatarDataHora } from "../../lib/date.util"
 import { VISUAL_RISCO } from "./visual-risco"
@@ -12,6 +12,10 @@ import type { ResultadoHistorico } from "../../types/resultados.types"
 interface ResultadoCardProps {
   resultado: ResultadoHistorico
 }
+
+// Miniatura de exame de ressonância usada como ícone no card (no lugar do traço).
+const IMAGEM_RESSONANCIA =
+  "https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=axial%20brain%20MRI%20scan%20showing%20bright%20multiple%20sclerosis%20lesions%2C%20grayscale%20medical%20imaging%2C%20radiology%2C%20black%20background&image_size=square"
 
 function rotuloTipo(tipo: ResultadoHistorico["tipo"]): string {
   if (tipo === "ressonancia") return "Ressonância"
@@ -57,34 +61,53 @@ function ResultadoCard({ resultado }: ResultadoCardProps) {
       p="4"
     >
       <HStack gap="4" align="center">
-        <ProgressCircle.Root
-          value={percentual}
-          colorPalette={visual?.paleta ?? "gray"}
-        >
-          <ProgressCircle.Circle
-            style={
-              {
-                "--size": "48px",
-                "--thickness": "5px",
-              } as CSSProperties
-            }
+        {isTriagem ? (
+          <ProgressCircle.Root
+            value={percentual}
+            colorPalette={visual?.paleta ?? "gray"}
           >
-            <ProgressCircle.Track />
-            <ProgressCircle.Range />
-          </ProgressCircle.Circle>
-          <ProgressCircle.ValueText
-            color="gray.800"
-            fontSize="xs"
-            fontWeight="bold"
-            position="absolute"
-            inset="0"
-            display="flex"
-            alignItems="center"
-            justifyContent="center"
+            <ProgressCircle.Circle
+              style={
+                {
+                  "--size": "48px",
+                  "--thickness": "5px",
+                } as CSSProperties
+              }
+            >
+              <ProgressCircle.Track />
+              <ProgressCircle.Range />
+            </ProgressCircle.Circle>
+            <ProgressCircle.ValueText
+              color="gray.800"
+              fontSize="xs"
+              fontWeight="bold"
+              position="absolute"
+              inset="0"
+              display="flex"
+              alignItems="center"
+              justifyContent="center"
+            >
+              {percentual}%
+            </ProgressCircle.ValueText>
+          </ProgressCircle.Root>
+        ) : (
+          <Box
+            boxSize="12"
+            rounded="xl"
+            overflow="hidden"
+            flexShrink={0}
+            border="1px solid"
+            borderColor="purple.100"
+            bg="black"
           >
-            {isTriagem ? `${percentual}%` : "—"}
-          </ProgressCircle.ValueText>
-        </ProgressCircle.Root>
+            <Image
+              src={IMAGEM_RESSONANCIA}
+              alt="Exame de ressonância com lesões destacadas"
+              boxSize="full"
+              objectFit="cover"
+            />
+          </Box>
+        )}
 
         <Box flex="1">
           <HStack gap="2" flexWrap="wrap">
