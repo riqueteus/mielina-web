@@ -8,14 +8,11 @@ import VisualizadorNiiVue from "../ressonancia/VisualizadorNiiVue"
 import { buscarVolumesAPI } from "../../services/ressonancia-historico.service"
 import type { VolumesRessonancia } from "../../services/ressonancia-historico.service"
 import type { ResultadoHistorico } from "../../types/resultados.types"
+import rmCranio from "../../assets/rm-cranio.jpg"
 
 interface ResultadoCardProps {
   resultado: ResultadoHistorico
 }
-
-// Miniatura de exame de ressonância usada como ícone no card (no lugar do traço).
-const IMAGEM_RESSONANCIA =
-  "https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=axial%20brain%20MRI%20scan%20showing%20bright%20multiple%20sclerosis%20lesions%2C%20grayscale%20medical%20imaging%2C%20radiology%2C%20black%20background&image_size=square"
 
 function rotuloTipo(tipo: ResultadoHistorico["tipo"]): string {
   if (tipo === "ressonancia") return "Ressonância"
@@ -101,7 +98,7 @@ function ResultadoCard({ resultado }: ResultadoCardProps) {
             bg="black"
           >
             <Image
-              src={IMAGEM_RESSONANCIA}
+              src={rmCranio}
               alt="Exame de ressonância com lesões destacadas"
               boxSize="full"
               objectFit="cover"
