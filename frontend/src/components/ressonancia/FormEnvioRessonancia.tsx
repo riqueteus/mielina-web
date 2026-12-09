@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { ChangeEvent, FormEvent } from "react"
 import {
   Alert,
@@ -22,6 +22,16 @@ function FormEnvioRessonancia({ onEnviado }: FormEnvioRessonanciaProps) {
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [segundos, setSegundos] = useState(0)
+
+  // Contador de tempo decorrido: o processamento pode levar alguns minutos na
+  // instância gratuita, então mostramos o avanço para o usuário não achar que travou.
+  useEffect(() => {
+    if (!enviando) return
+    setSegundos(0)
+    const id = setInterval(() => setSegundos((s) => s + 1), 1000)
+    return () => clearInterval(id)
+  }, [enviando])
 
   function aoSelecionarArquivo(e: ChangeEvent<HTMLInputElement>) {
     const escolhido = e.target.files?.[0] ?? null
@@ -119,7 +129,7 @@ function FormEnvioRessonancia({ onEnviado }: FormEnvioRessonanciaProps) {
           {enviando ? (
             <>
               <Spinner size="sm" />
-              Segmentando lesões...
+              Segmentando lesões... {segundos > 0 ? `${segundos}s` : ""}
             </>
           ) : (
             <>
@@ -128,6 +138,13 @@ function FormEnvioRessonancia({ onEnviado }: FormEnvioRessonanciaProps) {
             </>
           )}
         </Button>
+
+        {enviando && segundos >= 20 && (
+          <Text fontSize="xs" color="gray.500" textAlign="center">
+            Continuamos processando o exame. Isso pode levar alguns minutos na
+            versão gratuita — não feche esta página.
+          </Text>
+        )}
       </VStack>
     </Box>
   )
