@@ -2,7 +2,7 @@ import { NextFunction, Request, Response, Router } from 'express';
 import multer from 'multer';
 import { autenticar } from '../middlewares/auth.middleware';
 import { rateLimitRessonancia } from '../middlewares/rate-limit.middleware';
-import { segmentar } from '../controllers/ressonancia.controller';
+import { listarHistorico, segmentar } from '../controllers/ressonancia.controller';
 
 const router = Router();
 
@@ -29,5 +29,6 @@ function uploadUnico(campo: string) {
 }
 
 router.post('/ressonancia/segmentar', autenticar, rateLimitRessonancia, uploadUnico('arquivo'), segmentar);
+router.get('/ressonancia/historico', listarHistorico);
 
 export default router;
