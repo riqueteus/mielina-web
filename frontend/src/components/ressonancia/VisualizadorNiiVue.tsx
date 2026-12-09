@@ -56,6 +56,8 @@ function VisualizadorNiiVue({ arquivoOriginal, flairBase64, mascaraBase64 }: Vis
         urlOriginal = URL.createObjectURL(arquivoOriginal)
       } else if (flairBase64) {
         urlOriginal = base64ParaBlobUrl(flairBase64, "application/octet-stream")
+      } else {
+        throw new Error("Nenhum volume FLAIR informado para visualização.")
       }
       urlMascara = base64ParaBlobUrl(mascaraBase64, "application/gzip")
 
