@@ -1,6 +1,14 @@
 import { Request, Response } from 'express';
+import { SupabaseClient } from '@supabase/supabase-js';
 import { RequisicaoAutenticada } from '../middlewares/auth.middleware';
-import { ErroRessonancia, segmentarExame } from '../services/ressonancia.service';
+import {
+  ErroRessonancia,
+  segmentarExame,
+  criarJob,
+  concluirJob,
+  falharJob,
+  consultarJob,
+} from '../services/ressonancia.service';
 import { listarSegmentacoes, salvarSegmentacao } from '../services/ressonancia/historico';
 import { ErroLaudo } from '../services/laudo/erros';
 
@@ -26,41 +34,74 @@ export async function segmentar(req: Request, res: Response) {
   const { usuario_id, supabase } = req as RequisicaoAutenticada;
   console.log(`[BACKEND] ${new Date().toISOString()} - rota POST /api/ressonancia/segmentar; arquivo=${req.file ? 'presente' : 'ausente'}; tamanhoBytes=${req.file?.size ?? 0}`);
 
+  const arquivo = req.file;
+
+  if (!arquivo) {
+    return res.status(400).json({ erro: 'Nenhum arquivo enviado (campo "arquivo").' });
+  }
+
+  const nomeOriginal = arquivo.originalname || 'exame.nii.gz';
+
+  if (!/\.nii(\.gz)?$/i.test(nomeOriginal)) {
+    return res.status(400).json({ erro: 'O arquivo deve estar no formato NIfTI (.nii ou .nii.gz).' });
+  }
+
+  // Responde imediatamente com um job_id e processa em background. Assim a
+  // conexão do frontend nunca fica aberta durante os minutos de segmentação.
+  const jobId = criarJob();
+  console.log(`[ressonancia] Job ${jobId} enfileirado: "${nomeOriginal}" (usuário ${usuario_id})`);
+
+  void processarEmBackground(jobId, arquivo.buffer, nomeOriginal, usuario_id, supabase);
+
+  return res.status(202).json({ job_id: jobId, status: 'processando' });
+}
+
+async function processarEmBackground(
+  jobId: string,
+  buffer: Buffer,
+  nomeArquivo: string,
+  usuarioId: string,
+  supabase: SupabaseClient,
+) {
   try {
-    const arquivo = req.file;
+    const resultado = await segmentarExame(buffer, nomeArquivo);
+    console.log(`[ressonancia] Job ${jobId} concluído: ${resultado.lesion_count} lesões, ${resultado.lesion_volume_ml} ml`);
 
-    if (!arquivo) {
-      return res.status(400).json({ erro: 'Nenhum arquivo enviado (campo "arquivo").' });
-    }
-
-    const nomeOriginal = arquivo.originalname || 'exame.nii.gz';
-
-    if (!/\.nii(\.gz)?$/i.test(nomeOriginal)) {
-      return res.status(400).json({ erro: 'O arquivo deve estar no formato NIfTI (.nii ou .nii.gz).' });
-    }
-
-    console.log(`[ressonancia] Segmentando "${nomeOriginal}" para o usuário ${usuario_id}`);
-
-    const resultado = await segmentarExame(arquivo.buffer, nomeOriginal);
-
-    console.log(`[ressonancia] Concluído: ${resultado.lesion_count} lesões, ${resultado.lesion_volume_ml} ml`);
-
-    // Persiste o resultado sem bloquear a resposta: se o banco falhar, a
-    // segmentação continua válida para o usuário.
+    // Persiste o resultado sem invalidar a segmentação se o banco falhar.
     try {
-      await salvarSegmentacao(supabase, usuario_id, {
-        filename: nomeOriginal,
+      await salvarSegmentacao(supabase, usuarioId, {
+        filename: nomeArquivo,
         lesionCount: resultado.lesion_count,
         lesionVolumeMl: resultado.lesion_volume_ml,
       });
     } catch (erroPersistencia) {
-      console.error('[ressonancia] Falha ao salvar histórico:', erroPersistencia);
+      console.error(`[ressonancia] Job ${jobId} falhou ao salvar histórico:`, erroPersistencia);
     }
 
-    return res.json(resultado);
+    concluirJob(jobId, resultado);
   } catch (err) {
-    return tratarErro(err, res);
+    const mensagem =
+      err instanceof ErroRessonancia || err instanceof ErroLaudo
+        ? err.message
+        : 'Erro interno ao processar o exame de ressonância.';
+    console.error(`[ressonancia] Job ${jobId} falhou:`, err);
+    falharJob(jobId, mensagem);
   }
+}
+
+export function statusSegmentacao(req: Request, res: Response) {
+  const { jobId } = req.params as { jobId: string };
+  const job = consultarJob(jobId);
+
+  if (!job) {
+    return res.status(404).json({ erro: 'Análise não encontrada ou expirada.' });
+  }
+
+  return res.json({
+    status: job.status,
+    ...(job.resultado !== undefined ? { resultado: job.resultado } : {}),
+    ...(job.erro !== undefined ? { erro: job.erro } : {}),
+  });
 }
 
 export async function listarHistorico(req: Request, res: Response) {

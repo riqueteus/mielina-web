@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { iniciarSegmentacaoLocal, consultarSegmentacaoLocal, getHealth } from '../clients/ressonancia.client';
 import type { ResultadoSegmentacao } from '../types/ressonancia.types';
 
@@ -157,3 +158,44 @@ export async function pingRessonancia() {
     return { acordado: false, mensagem: 'Serviço de ressonância dormindo, vai acordar em breve.' };
   }
 }
+
+// ---- Jobs assíncronos de /api/ressonancia/segmentar -------------------------
+// O POST do frontend responde 202 + job_id imediatamente e o processamento
+// (enfileirar no Python + polling + persistência) roda em background. Sem isso,
+// a conexão do frontend ficava aberta durante TODA a segmentação (minutos) e o
+// timeout de conexão ociosa a derrubava — o famoso "Failed to fetch".
+interface JobRessonancia {
+  status: 'processando' | 'concluido' | 'erro';
+  resultado?: ResultadoSegmentacao;
+  erro?: string;
+}
+
+const JOBS = new Map<string, JobRessonancia>();
+const MAX_JOBS = 50; // limite simples para não crescer indefinidamente em memória
+
+function registrarJob(jobId: string, dados: JobRessonancia) {
+  if (!JOBS.has(jobId) && JOBS.size >= MAX_JOBS) {
+    const maisAntigo = JOBS.keys().next().value;
+    if (maisAntigo) JOBS.delete(maisAntigo);
+  }
+  JOBS.set(jobId, dados);
+}
+
+export function criarJob(): string {
+  const jobId = randomUUID();
+  registrarJob(jobId, { status: 'processando' });
+  return jobId;
+}
+
+export function concluirJob(jobId: string, resultado: ResultadoSegmentacao) {
+  registrarJob(jobId, { status: 'concluido', resultado });
+}
+
+export function falharJob(jobId: string, erro: string) {
+  registrarJob(jobId, { status: 'erro', erro });
+}
+
+export function consultarJob(jobId: string): JobRessonancia | undefined {
+  return JOBS.get(jobId);
+}
+

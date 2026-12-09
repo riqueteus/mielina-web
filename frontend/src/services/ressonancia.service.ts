@@ -9,6 +9,23 @@ import type {
 
 const SERVICO_RESSONANCIA = "ressonancia"
 
+// O backend responde 202 + job_id na hora e processa em background; aqui só
+// consultamos o status periodicamente. Assim nenhuma conexão fica aberta
+// durante os minutos de segmentação (era isso que causava o "Failed to fetch").
+const INTERVALO_POLL_MS = 3_000
+const TEMPO_MAX_POLL_MS = 15 * 60_000
+const MAX_FALHAS_SEGUIDAS = 5
+
+function esperar(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+interface EstadoSegmentacao {
+  status?: string
+  resultado?: ResultadoSegmentacao
+  erro?: string
+}
+
 export function verificarStatusRessonancia(
   setStatus: (status: StatusServicoIA) => void
 ): () => void {
@@ -51,8 +68,13 @@ export async function enviarRessonancia(
       }
     }
 
-    const resultado = (await resposta.json()) as ResultadoSegmentacao
-    return { sucesso: true, resultado }
+    const enfileiramento = (await resposta.json()) as { job_id?: string }
+    const jobId = enfileiramento.job_id
+    if (!jobId) {
+      return { sucesso: false, erro: "O serviço não retornou um identificador de análise." }
+    }
+
+    return await aguardarResultado(jobId, token)
   } catch (err: unknown) {
     console.log(`[FRONTEND] ${new Date().toISOString()} - erro ao enviar ressonância`, err)
     return {
@@ -60,4 +82,46 @@ export async function enviarRessonancia(
       erro: err instanceof Error ? err.message : "Erro ao processar o exame.",
     }
   }
+}
+
+async function aguardarResultado(
+  jobId: string,
+  token: string
+): Promise<ResultadoEnvioRessonancia> {
+  const limite = Date.now() + TEMPO_MAX_POLL_MS
+  let falhasSeguidas = 0
+
+  while (Date.now() < limite) {
+    await esperar(INTERVALO_POLL_MS)
+
+    let consulta: Response
+    try {
+      consulta = await fetch(`${API_URL}/api/ressonancia/segmentar/${jobId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+    } catch (erroRede) {
+      // Uma consulta isolada pode falhar por instabilidade de rede; só desistimos
+      // após várias falhas seguidas.
+      falhasSeguidas++
+      if (falhasSeguidas >= MAX_FALHAS_SEGUIDAS) throw erroRede
+      continue
+    }
+    falhasSeguidas = 0
+
+    if (consulta.status === 404) {
+      return { sucesso: false, erro: "A análise expirou. Envie o exame novamente." }
+    }
+    if (!consulta.ok) continue
+
+    const estado = (await consulta.json()) as EstadoSegmentacao
+
+    if (estado.status === "concluido" && estado.resultado) {
+      return { sucesso: true, resultado: estado.resultado }
+    }
+    if (estado.status === "erro") {
+      return { sucesso: false, erro: estado.erro || "A IA falhou ao processar o exame." }
+    }
+  }
+
+  return { sucesso: false, erro: "Tempo esgotado aguardando a análise do exame." }
 }
