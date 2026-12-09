@@ -79,6 +79,13 @@ function ResultadoCard({ resultado }: ResultadoCardProps) {
           <Text fontSize="sm" color="gray.500">
             {formatarDataHora(resultado.criadoEm)}
           </Text>
+          {resultado.tipo === "ressonancia" && (
+            <Text fontSize="sm" color="gray.700" fontWeight="500" mt="0.5">
+              {resultado.lesionCount}{" "}
+              {resultado.lesionCount === 1 ? "lesão" : "lesões"} •{" "}
+              {resultado.lesionVolumeMl.toFixed(2)} ml
+            </Text>
+          )}
           {"mensagem" in resultado && resultado.mensagem && (
             <Text
               fontSize="xs"

@@ -6,8 +6,8 @@ import ResultadoCard from "../components/resultados/ResultadoCard"
 import ResultadoTriagem from "../components/triagem/ResultadoTriagem"
 import { useAuth } from "../hooks/useAuth"
 import { listarTriagensAPI } from "../services/triagem-historico.service"
-import type { TriagemHistoricoItem } from "../services/triagem-historico.service"
-import type { ResultadoTriagemHistorico } from "../types/resultados.types"
+import { listarRessonanciasAPI } from "../services/ressonancia-historico.service"
+import type { ResultadoHistorico } from "../types/resultados.types"
 
 function Resultados() {
   const { session } = useAuth()
@@ -16,28 +16,56 @@ function Resultados() {
   const userId = session?.user.id
 
   // Seguro de fato: NENHUM dado sensível no localStorage, só Postgres com RLS
-  const [resultados, setResultados] = useState<ResultadoTriagemHistorico[]>([])
+  const [resultados, setResultados] = useState<ResultadoHistorico[]>([])
   useEffect(() => {
     if (!userId) return
-    listarTriagensAPI()
-      .then((lista: TriagemHistoricoItem[]) => {
-        const mapped: ResultadoTriagemHistorico[] = lista.map((t) => ({
-          id: t.id,
-          tipo: "triagem" as const,
-          criadoEm: t.criado_em,
-          percentualRisco: Number(t.percentual_risco),
-          nivel: t.nivel,
-          mensagem: t.mensagem ?? undefined,
-        }))
-        mapped.sort((a, b) => (a.criadoEm < b.criadoEm ? 1 : -1))
-        setResultados(mapped)
-      })
-      .catch(() => {
-        setResultados([])
-      })
+    let ativo = true
+
+    const triagens = listarTriagensAPI()
+      .then((lista) =>
+        lista.map(
+          (t): ResultadoHistorico => ({
+            id: t.id,
+            tipo: "triagem",
+            criadoEm: t.criado_em,
+            percentualRisco: Number(t.percentual_risco),
+            nivel: t.nivel,
+            mensagem: t.mensagem ?? undefined,
+          })
+        )
+      )
+      .catch(() => [] as ResultadoHistorico[])
+
+    const ressonancias = listarRessonanciasAPI()
+      .then((lista) =>
+        lista.map(
+          (r): ResultadoHistorico => ({
+            id: r.id,
+            tipo: "ressonancia",
+            criadoEm: r.criado_em,
+            filename: r.filename ?? undefined,
+            lesionCount: Number(r.lesion_count),
+            lesionVolumeMl: Number(r.lesion_volume_ml),
+            mensagem: r.mensagem ?? undefined,
+          })
+        )
+      )
+      .catch(() => [] as ResultadoHistorico[])
+
+    Promise.all([triagens, ressonancias]).then(([a, b]) => {
+      if (!ativo) return
+      const juntos = [...a, ...b].sort((x, y) =>
+        x.criadoEm < y.criadoEm ? 1 : -1
+      )
+      setResultados(juntos)
+    })
+
+    return () => {
+      ativo = false
+    }
   }, [userId])
 
-  const ultimo = resultados[0] as ResultadoTriagemHistorico | undefined
+  const ultimo = resultados[0]
   const anteriores = resultados.slice(1)
 
   return (
@@ -94,10 +122,14 @@ function Resultados() {
                   Este é o resultado mais recente da sua análise.
                 </Text>
               </Box>
-              <ResultadoTriagem
-                resultado={ultimo}
-                onNovaTriagem={() => navigate("/triagem")}
-              />
+              {ultimo.tipo === "triagem" ? (
+                <ResultadoTriagem
+                  resultado={ultimo}
+                  onNovaTriagem={() => navigate("/triagem")}
+                />
+              ) : (
+                <ResultadoCard resultado={ultimo} />
+              )}
             </VStack>
 
             {anteriores.length > 0 && (

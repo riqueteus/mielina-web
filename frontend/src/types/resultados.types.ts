@@ -16,6 +16,9 @@ export interface ResultadoTriagemHistorico extends HistoricoBase {
 
 export interface ResultadoRessonanciaHistorico extends HistoricoBase {
   tipo: "ressonancia";
+  filename?: string;
+  lesionCount: number;
+  lesionVolumeMl: number;
   mensagem?: string;
 }
 
